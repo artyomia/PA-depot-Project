@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { m, Y_YARD, BUILD_L, uToZ, merge, rng, instanced, trs, clamp } from './util.js';
 import { dockSlots, doorList } from './docks.js';
+import { doorEndGroups } from './materials.js';
 
 const TR = CONFIG.trucks;
 export const LT = 11.8; // trailer rear bumper to king pin
@@ -321,7 +322,7 @@ export function buildTrucks(M, doors, parkingBays = [], evBays = []) {
     else if (az > 0.5) uv.setXY(i, pos.getX(i), pos.getY(i));
     else uv.setXY(i, pos.getZ(i), pos.getX(i));
   }
-  group.add(instanced(cGeo, M.container, cMats, cCols));
+  group.add(instanced(doorEndGroups(cGeo), M.containerBox, cMats, cCols));
   fixContainerUV(trailer.container);
   fixContainerUV(whole.container);
 

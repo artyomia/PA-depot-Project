@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { m, BUILD_L, BUILD_W, Y_YARD, merge, mesh, instanced, trs, rng, worldUV, flatRect, clamp } from './util.js';
-import { logoCanvas } from './materials.js';
+import { logoCanvas, doorEndGroups } from './materials.js';
 import { LT, LC, LTOT, bx, wheel, trailerParts, tractorParts, mergedParts, partMaterial, fillet, Path, fixContainerUV, reachStackerParts, reachStackerBody, reachSpreaderParts, reachMaterial, RS_REACH, RS_PIVOT, RS_CYL_BASE } from './trucks.js';
 
 /**
@@ -21,7 +21,7 @@ function containerGeo(len) {
   const g = new THREE.BoxGeometry(2.44, 2.59, len);
   g.translate(0, 1.295, 0);
   fixContainerUV(g);
-  return g;
+  return doorEndGroups(g);
 }
 
 // ---------------------------------------------------------------------------
@@ -325,8 +325,8 @@ export function buildDepot(M, ancillary) {
     const rs0 = mergedParts(reachStackerParts());
     for (const [k, gg] of Object.entries(rs0)) yard.add(instanced(gg, reachMaterial(M, k), stripStackers, null));
   }
-  yard.add(instanced(g20, M.container, m20, c20));
-  yard.add(instanced(g40, M.container, m40, c40));
+  yard.add(instanced(g20, M.containerBox, m20, c20));
+  yard.add(instanced(g40, M.containerBox, m40, c40));
   M.T.parking.repeat.set(1, 1);
   yard.add(mesh(merge(slotGeos), M.parking, { cast: false }));
 

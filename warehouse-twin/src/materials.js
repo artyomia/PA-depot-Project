@@ -1,11 +1,53 @@
 import * as THREE from 'three';
 import { rng } from './util.js';
 import { drawLogoMark, LOGO_ASPECT } from './logo.js';
+import asphaltUrl from './textures/asphalt.jpg';
+import paversUrl from './textures/pavers.jpg';
+import concreteUrl from './textures/concrete.jpg';
+import grassUrl from './textures/grass.jpg';
+import floorUrl from './textures/floor.jpg';
+import contSideUrl from './textures/cont_side.jpg';
+import contDoorUrl from './textures/cont_door.jpg';
+import claddingUrl from './textures/cladding.jpg';
+import roofUrl from './textures/roof.jpg';
+import renderUrl from './textures/render.jpg';
 
 /**
- * Procedural textures (drawn on canvases, no image files) and shared materials.
- * All textures use world-metre UVs, so `repeat = 1 / tileSizeInMetres`.
+ * Textures and shared materials.
+ * Surface materials use photographic tiles generated with Higgsfield (src/textures, made seamless and
+ * tone-matched offline); everything else, and every surface whose image fails to load, is drawn on
+ * canvases. All textures use world-metre UVs, so `repeat = 1 / tileSizeInMetres`.
  */
+
+// Real-world size (metres) of one image tile; see README "Textures".
+const IMAGE_TILES = {
+  asphalt: { url: asphaltUrl, w: 6, h: 6 },
+  pavers: { url: paversUrl, w: 1.47, h: 1.68 }, // 7 bricks x 16 courses of 210 x 105 mm
+  concrete: { url: concreteUrl, w: 6, h: 6 }, // one slab, saw-cut joints on the edges
+  grass: { url: grassUrl, w: 4, h: 4 },
+  floor: { url: floorUrl, w: 6, h: 6 }, // joints every 6 m, on the X grid lines
+  contSide: { url: contSideUrl, w: 2.78, h: 2.59 }, // 10 corrugations of 278 mm, full container height
+  contDoor: { url: contDoorUrl, w: 2.44, h: 2.59 }, // one door end
+  cladding: { url: claddingUrl, w: 4, h: 4 }, // composited into the 12 m bay canvas
+  roof: { url: roofUrl, w: 3, h: 3 }, // 6 standing seams of 500 mm
+  render: { url: renderUrl, w: 3, h: 3 },
+};
+
+/** Load the texture images. Resolves with { name: HTMLImageElement | null }; never rejects. */
+export function loadTextureImages(timeoutMs = 20000) {
+  return Promise.all(
+    Object.entries(IMAGE_TILES).map(
+      ([k, t]) =>
+        new Promise((res) => {
+          const im = new Image();
+          const timer = setTimeout(() => res([k, null]), timeoutMs);
+          im.onload = () => (clearTimeout(timer), res([k, im]));
+          im.onerror = () => (clearTimeout(timer), res([k, null]));
+          im.src = t.url;
+        }),
+    ),
+  ).then((entries) => Object.fromEntries(entries));
+}
 
 const textures = [];
 
@@ -25,6 +67,33 @@ function tex(c, { tileW = 1, tileH = 1, srgb = true, offX = 0, offY = 0, wrap = 
   t.anisotropy = 4;
   textures.push(t);
   return t;
+}
+
+function imageTex(img, { tileW = 1, tileH = 1, offX = 0, offY = 0, wrap = true } = {}) {
+  const t = new THREE.Texture(img);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  else t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.repeat.set(1 / tileW, 1 / tileH);
+  t.offset.set(offX, offY);
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  textures.push(t);
+  return t;
+}
+
+/**
+ * Regroup an indexed BoxGeometry into two draw groups: 0 = every face but +z, 1 = the +z end
+ * (BoxGeometry stores its faces as +x, -x, +y, -y, +z, -z, 6 indices each). Two draws instead of six.
+ */
+export function doorEndGroups(g) {
+  const idx = g.index.array;
+  const f = (i) => Array.from(idx.slice(i * 6, i * 6 + 6));
+  g.setIndex([...f(0), ...f(1), ...f(2), ...f(3), ...f(5), ...f(4)]);
+  g.clearGroups();
+  g.addGroup(0, 30, 0);
+  g.addGroup(30, 6, 1);
+  return g;
 }
 
 export function setAnisotropy(n) {
@@ -60,14 +129,18 @@ function blotches(ctx, w, h, count, seed, rgb, alpha, rMin, rMax) {
 // -----------------------------------------------------------------------------
 
 /** Metal cladding, one 12 m bay x 10.5 m high, with optional translucent strip (970 wide). */
-function claddingCanvas(strip, emissive = false) {
+function claddingCanvas(strip, emissive = false, img = null) {
   const W = 1024, H = 512;
   const c = canvas(W, H);
   const x = c.getContext('2d');
   const ppm = W / 12;
   x.fillStyle = emissive ? '#000' : '#f3f4f2';
   x.fillRect(0, 0, W, H);
-  if (!emissive) {
+  if (!emissive && img) {
+    // three 4 m tiles per 12 m bay (ribs stay continuous across bays), rows from the bottom
+    const tw = W / 3, th = (H / 10.5) * IMAGE_TILES.cladding.h;
+    for (let row = 0; row * th < H; row++) for (let col = 0; col < 3; col++) x.drawImage(img, Math.round(col * tw), Math.round(H - (row + 1) * th), Math.ceil(tw), Math.ceil(th));
+  } else if (!emissive) {
     const pitch = ppm * 0.333;
     for (let px = 0; px < W; px += pitch) {
       x.fillStyle = 'rgba(120,128,135,0.22)';
@@ -329,11 +402,17 @@ function roofMarkCanvas() {
 }
 
 /** Walking paths through the NW park (like the master plan curves). */
-function parkCanvas() {
+function parkCanvas(grassImg = null) {
   const W = 1024, H = 1024;
   const c = canvas(W, H);
   const x = c.getContext('2d');
-  x.drawImage(grassCanvas(), 0, 0, W, H);
+  if (grassImg) {
+    // the park is about 140 m across: a 4 m grass tile is about 30 px here
+    const t = canvas(30, 30);
+    t.getContext('2d').drawImage(grassImg, 0, 0, 30, 30);
+    x.fillStyle = x.createPattern(t, 'repeat');
+    x.fillRect(0, 0, W, H);
+  } else x.drawImage(grassCanvas(), 0, 0, W, H);
   x.strokeStyle = '#d9d6cc';
   x.lineCap = 'round';
   const arcs = [
@@ -375,27 +454,33 @@ function paintCanvas(seed) {
 // Materials
 // -----------------------------------------------------------------------------
 
-export function createMaterials() {
+/** @param {Record<string, HTMLImageElement|null>} img  result of loadTextureImages(), or {} for all-procedural */
+export function createMaterials(img = {}) {
+  const I = (k, opts = {}) => imageTex(img[k], { tileW: IMAGE_TILES[k].w, tileH: IMAGE_TILES[k].h, ...opts });
+  const paving = img.concrete ? I('concrete') : tex(concreteCanvas('#bdbbb4', 'rgba(80,80,78,0.55)', 71), { tileW: 6, tileH: 6 });
   const T = {
-    claddingStrips: tex(claddingCanvas(true), { tileW: 12, tileH: 10.5, offX: 0.5, offY: -5 / 10.5 }),
+    claddingStrips: tex(claddingCanvas(true, false, img.cladding), { tileW: 12, tileH: 10.5, offX: 0.5, offY: -5 / 10.5 }),
     claddingStripsE: tex(claddingCanvas(true, true), { tileW: 12, tileH: 10.5, offX: 0.5, offY: -5 / 10.5 }),
-    claddingPlain: tex(claddingCanvas(false), { tileW: 12, tileH: 10.5, offY: -5 / 10.5 }),
-    roof: tex(roofCanvas(), { tileW: 4, tileH: 4 }),
-    paving: tex(concreteCanvas('#bdbbb4', 'rgba(80,80,78,0.55)', 71), { tileW: 6, tileH: 6 }),
-    floor: tex(floorCanvas(), { tileW: 12, tileH: 12, offX: 0.5, offY: 0.5 }),
-    asphalt: tex(asphaltCanvas(), { tileW: 9, tileH: 9 }),
-    grass: tex(grassCanvas(), { tileW: 14, tileH: 14 }),
+    claddingPlain: tex(claddingCanvas(false, false, img.cladding), { tileW: 12, tileH: 10.5, offY: -5 / 10.5 }),
+    roof: img.roof ? I('roof') : tex(roofCanvas(), { tileW: 4, tileH: 4 }),
+    paving,
+    pavers: img.pavers ? I('pavers') : paving,
+    floor: img.floor ? I('floor') : tex(floorCanvas(), { tileW: 12, tileH: 12, offX: 0.5, offY: 0.5 }),
+    asphalt: img.asphalt ? I('asphalt') : tex(asphaltCanvas(), { tileW: 9, tileH: 9 }),
+    grass: img.grass ? I('grass') : tex(grassCanvas(), { tileW: 14, tileH: 14 }),
     parking: tex(parkingCanvas(), { tileW: 4, tileH: 18 }),
-    container: tex(containerCanvas(), { tileW: 1.2, tileH: 1.2 }),
+    container: img.contSide ? I('contSide') : tex(containerCanvas(), { tileW: 1.2, tileH: 1.2 }),
+    // door end: one image across the 2.44 m wide end face (UV x runs -1.22..1.22)
+    contDoor: img.contDoor ? I('contDoor', { offX: 0.5, wrap: false }) : null,
     load: tex(loadCanvas(), { wrap: false }),
     shutter: tex(shutterCanvas(), { tileW: 1, tileH: 1 }),
     glass: tex(glassCanvas(false), { tileW: 1.5, tileH: 5 }),
     glassE: tex(glassCanvas(true), { tileW: 1.5, tileH: 5 }),
     fence: tex(fenceCanvas(), { tileW: 2.5, tileH: 2.2 }),
     glow: tex(glowCanvas(), { wrap: false }),
-    park: tex(parkCanvas(), { wrap: false }),
+    park: tex(parkCanvas(img.grass), { wrap: false }),
     roofMark: tex(roofMarkCanvas(), { wrap: false }),
-    paint: tex(paintCanvas(81), { tileW: 3, tileH: 3 }),
+    paint: img.render ? I('render') : tex(paintCanvas(81), { tileW: 3, tileH: 3 }),
   };
 
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -406,6 +491,7 @@ export function createMaterials() {
     grass: std({ map: T.grass, roughness: 0.95 }),
     park: std({ map: T.park, roughness: 0.95 }),
     paving: std({ map: T.paving, roughness: 0.88 }),
+    pavers: std({ map: T.pavers, roughness: 0.9 }),
     asphalt: std({ map: T.asphalt, roughness: 0.9 }),
     sidewalk: std({ map: T.paving, color: '#d8d4ca', roughness: 0.9 }),
     curb: std({ color: '#d9d9d4', roughness: 0.8 }),
@@ -444,6 +530,7 @@ export function createMaterials() {
 
     // vehicles & containers
     container: std({ map: T.container, roughness: 0.6, metalness: 0.25 }),
+    containerDoor: T.contDoor ? std({ map: T.contDoor, roughness: 0.6, metalness: 0.25 }) : null,
     cab: std({ roughness: 0.35, metalness: 0.4 }),
     chassis: std({ color: '#26282b', roughness: 0.7, metalness: 0.3 }),
     reachBody: std({ color: '#b3262b', roughness: 0.45, metalness: 0.3 }),
@@ -462,6 +549,9 @@ export function createMaterials() {
     pole: std({ color: '#8a9096', roughness: 0.5, metalness: 0.6 }),
     glowPoints: new THREE.PointsMaterial({ map: T.glow, size: 12, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }),
   };
+  // Container boxes prepared with doorEndGroups(): group 0 = body, group 1 = cargo doors (+z end).
+  // Merged parts without groups use M.container.
+  M.containerBox = M.containerDoor ? [M.container, M.containerDoor] : M.container;
   return M;
 }
 

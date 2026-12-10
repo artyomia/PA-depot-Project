@@ -134,7 +134,8 @@ export function buildSite(M) {
   // --- West truck yard (context) -----------------------------------------------------
   const park = C.greenNW;
   const pk = { x0: m(park.x0), x1: m(park.x1), z0: m(park.z0), z1: m(park.z1) };
-  group.add(mesh(merge([flatRect(yardX0, pk.x1, pk.z1, PLOT.z1, Y.pave), flatRect(pk.x1, PLOT.x0, PLOT.z0, PLOT.z1, Y.pave)]), M.paving, { cast: false }));
+  // container depot yard: interlocking concrete pavers (the warehouse plot keeps cast concrete slabs)
+  group.add(mesh(merge([flatRect(yardX0, pk.x1, pk.z1, PLOT.z1, Y.pave), flatRect(pk.x1, PLOT.x0, PLOT.z0, PLOT.z1, Y.pave)]), M.pavers, { cast: false }));
   // park with walking paths
   {
     const g = new THREE.PlaneGeometry(pk.x1 - pk.x0, pk.z1 - pk.z0);

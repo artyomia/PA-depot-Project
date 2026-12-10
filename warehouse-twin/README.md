@@ -97,6 +97,19 @@ Tips for a presentation laptop: plug in the charger (Windows throttles the graph
 use Chrome or Edge, close other heavy tabs, and on laptops with two graphics cards set the browser to
 "High performance" in Windows Settings > System > Display > Graphics.
 
+### Textures
+
+Ground, wall, roof, floor and container surfaces use photographic texture tiles generated with
+**Higgsfield** (`src/textures/*.jpg`, about 1.7 MB in total): asphalt, interlocking pavers (container depot),
+concrete slabs (warehouse plot), lawn, polished warehouse floor, container corrugation and cargo doors, wall
+cladding, standing seam roof and painted render. They were made seamless and tone-matched with
+`tools/make_textures.py`; the prompts are in `tools/texture_prompts.md`. Tile sizes in metres are set in
+`IMAGE_TILES` (`src/materials.js`).
+
+The geometry, draw calls (+3 for the container door ends) and frame rate stay the same; only the file grows
+(single-file build about 3 MB instead of 0.8 MB). If an image cannot be loaded, that surface falls back to the
+canvas-drawn texture. Add `?tex=procedural` to the address to see the old canvas textures for comparison.
+
 ### URL options
 
 Append to the address, for example `index.html?quality=light`:
@@ -106,6 +119,7 @@ Append to the address, for example `index.html?quality=light`:
 | `quality=auto` / `high` / `balanced` / `light` | Start with this profile (overrides the saved choice) |
 | `shadows=0`             | Disable shadows completely (for very old devices)                 |
 | `tm=aces` / `tm=agx`    | Alternative tone mapping (default is Khronos PBR Neutral)          |
+| `tex=procedural`        | Use the canvas-drawn textures instead of the photographic ones     |
 
 ----------------- | ----------------------------------------------------------------------- |
 | `quality=low`     | Force the light profile (2048 shadow map, shadow refresh every 2nd frame) |
@@ -212,7 +226,8 @@ warehouse-twin/
     operations.js     container truck waiting area and container stuffing area (trucks, conveyors, workers)
     perf.js           performance profiles (Auto / High / Balanced / Light) and adaptive quality
     logo.js           Phuoc An brand mark (traced from the supplied artwork) for roof, panels, UI, favicon
-    materials.js      procedural canvas textures and shared materials
+    materials.js      texture loading (src/textures) with canvas fallbacks, shared materials
+    textures/         photographic texture tiles (Higgsfield), see Textures above
     util.js           geometry helpers (metre based UVs, merging, instancing)
     style.css         UI styling (light for day, dark glass for dusk, responsive for iPad and phones)
 ```

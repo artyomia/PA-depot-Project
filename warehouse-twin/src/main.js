@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { CONFIG } from './config.js';
-import { createMaterials, createThemeMaterials, setAnisotropy } from './materials.js';
+import { createMaterials, createThemeMaterials, setAnisotropy, loadTextureImages } from './materials.js';
 import { buildSite } from './site.js';
 import { buildBuilding } from './building.js';
 import { buildDocks, doorList } from './docks.js';
@@ -106,7 +106,9 @@ async function main() {
   // --- Build the model -----------------------------------------------------------------
   progress(0.08, 'Preparing materials');
   await nextFrame();
-  const M = createMaterials();
+  // photographic surface textures (?tex=procedural keeps the canvas-drawn ones, e.g. for comparison)
+  const texImages = params.get('tex') === 'procedural' ? {} : await loadTextureImages();
+  const M = createMaterials(texImages);
   setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const TH = {};
   for (const wh of CONFIG.building.warehouses) TH[wh.id] = createThemeMaterials(M.T, wh.theme);
