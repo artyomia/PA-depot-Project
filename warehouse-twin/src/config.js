@@ -1,5 +1,5 @@
 /**
- * PHUOC AN PORT  |  Warehouse F1 / F2  |  Light digital twin
+ * PHUOC AN DEPOT  |  Warehouse F1 / F2  |  Light digital twin
  * -----------------------------------------------------------------------------
  * Every dimension in this file is in MILLIMETRES (as on the drawings).
  * The scene converts to metres internally (1 unit = 1 m).
@@ -22,11 +22,11 @@ const bays = (first, n, typical, last) => [first, ...Array(n).fill(typical), las
 
 export const CONFIG = {
   project: {
-    title: 'PHUOC AN PORT',
+    title: 'PHUOC AN DEPOT',
     subtitle: 'Warehouse F1 & F2 Digital Twin',
     location: 'Phuoc An Industrial Park, Dong Nai, Vietnam',
     logoLine1: 'PHUOC AN',
-    logoLine2: 'PORT',
+    logoLine2: 'DEPOT',
   },
 
   // ---------------------------------------------------------------------------
@@ -135,8 +135,9 @@ export const CONFIG = {
       { side: 'west', u: 320500, width: 26000, height: 7000, y: 11200 },
       { side: 'east', u: 320500, width: 26000, height: 7000, y: 11200 },
     ],
-    // Brand mark painted across both roof slopes, centred near the fire wall (master plan REV02)
-    roofLogo: { centreU: 176000, length: 137000, width: 74000 },
+    // PAD brand mark painted across both roof slopes, centred near the fire wall (master plan REV02).
+    // length / width keep the mark's aspect (0.27).
+    roofLogo: { centreU: 176000, length: 236000, width: 63700 },
   },
 
   // ---------------------------------------------------------------------------
@@ -203,9 +204,9 @@ export const CONFIG = {
   westApron: {
     // container blocks in the bays between the west doors: 2 x 20 ft along the wall, 4 rows deep
     stackRowsX: [-63300, -60500, -57700, -54900],
-    stackMaxHigh: [3, 2, 1, 1], // rows under the canopy stay one high
-    // u (from the north end) of the bays served by the 5 reach stackers
-    reachStackers: [99250, 255250],
+    stackMaxHigh: [2, 2, 1, 1], // at most 2 high next to the warehouse; rows under the canopy stay one high
+    // u (from the north end) of the stack slot each reach stacker serves (bay centre -/+ 3.2 m)
+    reachStackers: [96050, 258450],
     reachStackerX: -72000, // chassis centre; the boom points east to the stacks
     // container trucks parked parallel to the facade, cab to the north (x = lane centre, z = truck centre)
     parallelTrucks: [

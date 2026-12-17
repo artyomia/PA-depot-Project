@@ -2,7 +2,7 @@
 
 | Folder | What it is |
 | ------ | ---------- |
-| [`warehouse-twin/`](warehouse-twin/) | Interactive 3D light digital twin of the Phuoc An Port warehouse F1 / F2 project (Vite + Three.js). See its README for how to run, build and edit `config.js`. |
+| [`warehouse-twin/`](warehouse-twin/) | Interactive 3D light digital twin of the Phuoc An Depot warehouse F1 / F2 project (Vite + Three.js). See its README for how to run, build and edit `config.js`. |
 
 Quick start:
 

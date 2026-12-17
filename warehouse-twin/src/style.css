@@ -141,19 +141,19 @@ kbd {
 .brand {
   padding: 12px 10px 12px 14px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
 }
 
+/* PAD mark above the name (the mark is wide: 0.27 high per unit of width) */
 .brand-mark {
-  width: 46px;
-  flex: none;
-  display: grid;
-  place-items: center;
+  width: 96px;
+  margin: 2px 0 8px;
 }
 
 .brand-mark svg {
-  width: 46px;
+  display: block;
+  width: 100%;
   height: auto;
   stroke: none;
 }
@@ -852,12 +852,8 @@ body.dusk .brand .brand-mark svg polygon[fill='#2b3990'] {
 }
 
 .loader-card .brand-mark {
-  margin: 0 auto 14px;
-  width: 84px;
-}
-
-.loader-card .brand-mark svg {
-  width: 84px;
+  margin: 0 auto 16px;
+  width: 168px;
 }
 
 .loader-card .t {

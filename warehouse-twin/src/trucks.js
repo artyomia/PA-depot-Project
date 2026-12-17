@@ -106,11 +106,11 @@ export function beam(a, b, t, w = t) {
   return g;
 }
 
-/** Full machine in the static carrying pose (boom raised, spreader at RS_SPREADER_Y). */
-export function reachStackerParts() {
+/** Full machine in a static pose: boom raised, spreader at `spreaderY` (default RS_SPREADER_Y). */
+export function reachStackerParts(spreaderY = RS_SPREADER_Y) {
   const p = reachStackerBody();
   p.boom = [];
-  const head = new THREE.Vector3(RS_REACH, RS_SPREADER_Y + 1.4, 0);
+  const head = new THREE.Vector3(RS_REACH, spreaderY + 1.4, 0);
   const dir = new THREE.Vector3().subVectors(head, RS_PIVOT);
   const L = dir.length();
   const at = (f) => RS_PIVOT.clone().addScaledVector(dir, f);
@@ -118,7 +118,7 @@ export function reachStackerParts() {
   p.boom.push(beam(at(0.5), head, 0.85, 0.95));
   p.body.push(beam(RS_CYL_BASE, at(0.45), 0.42, 0.42)); // lift cylinder
   const sp = reachSpreaderParts();
-  for (const [k, list] of Object.entries(sp)) for (const g of list) (p[k] ||= []).push(g.translate(RS_REACH, RS_SPREADER_Y, 0));
+  for (const [k, list] of Object.entries(sp)) for (const g of list) (p[k] ||= []).push(g.translate(RS_REACH, spreaderY, 0));
   void L;
   return p;
 }
@@ -264,7 +264,11 @@ export function buildTrucks(M, doors, parkingBays = [], evBays = []) {
   group.add(staticGroup);
 
   // ---- container blocks on the west apron (bays between the west doors) --------
-  // 2 x 20 ft along the wall, 4 rows deep; rows under the canopy stay one high.
+  // 2 x 20 ft along the wall, 4 rows deep, at most 2 high; rows under the canopy stay one high.
+  // Every second reach stacker is setting a box on the slot it serves in the first row: that slot
+  // is one high, so the box in the air becomes the second tier.
+  const rsU = WA.reachStackers.map((u) => m(u));
+  const servedSlots = rsU.filter((_, i) => i % 2 === 1);
   const westDoors = doorList().filter((d) => d.side === 'west');
   const cMats = [], cCols = [];
   const cGeo = new THREE.BoxGeometry(2.44, 2.59, 6.06);
@@ -278,8 +282,9 @@ export function buildTrucks(M, doors, parkingBays = [], evBays = []) {
   for (const u of stackBays) {
     for (const dz of [-3.2, 3.2]) {
       WA.stackRowsX.forEach((rx, ri) => {
-        if (rand() < 0.1) return;
-        const hgt = 1 + Math.floor(rand() * WA.stackMaxHigh[ri]);
+        const served = ri === 0 && servedSlots.some((s) => Math.abs(s - (u + dz)) < 1);
+        if (rand() < 0.1 && !served) return;
+        const hgt = served ? 1 : 1 + Math.floor(rand() * WA.stackMaxHigh[ri]);
         for (let k = 0; k < hgt; k++) {
           cMats.push(trs(m(rx), Y_YARD + k * 2.6, uToZ(u) + dz));
           cCols.push(new THREE.Color(pick(TR.containerColors)));
@@ -289,16 +294,15 @@ export function buildTrucks(M, doors, parkingBays = [], evBays = []) {
   }
 
   // ---- reach stackers, perpendicular to the wall, boom towards the stacks -------
-  const rs = mergedParts(reachStackerParts());
-  const rsMats = WA.reachStackers.map((u) => trs(m(WA.reachStackerX), Y_YARD, uToZ(m(u)), 0));
+  // spreader low: a carried box clears a one-high stack by 0.4 m (second tier, never a third)
+  const apronSpreaderY = 2.6 + 0.4 + 2.95;
+  const rs = mergedParts(reachStackerParts(apronSpreaderY));
+  const rsMats = rsU.map((u) => trs(m(WA.reachStackerX), Y_YARD, uToZ(u), 0));
   for (const [k, g] of Object.entries(rs)) group.add(instanced(g, reachMaterial(M, k), rsMats, null));
-  // two of them are carrying a container on the spreader
-  WA.reachStackers.forEach((u, i) => {
-    if (i % 2 === 1) {
-      cMats.push(trs(m(WA.reachStackerX) + RS_REACH, Y_YARD + RS_SPREADER_Y - 2.95, uToZ(m(u))));
-      cCols.push(new THREE.Color(pick(TR.containerColors)));
-    }
-  });
+  for (const u of servedSlots) {
+    cMats.push(trs(m(WA.reachStackerX) + RS_REACH, Y_YARD + apronSpreaderY - 2.95, uToZ(u)));
+    cCols.push(new THREE.Color(pick(TR.containerColors)));
+  }
 
   // ---- electric tractor units on charge (EV charging area) -----------------------
   if (evBays.length) {

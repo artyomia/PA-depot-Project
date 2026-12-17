@@ -1,6 +1,6 @@
-# Phuoc An Port | Warehouse F1 & F2 | Light Digital Twin
+# Phuoc An Depot | Warehouse F1 & F2 | Light Digital Twin
 
-Interactive 3D model of the Phuoc An Port warehouse project (Warehouses F1 and F2, docks, site, ancillary
+Interactive 3D model of the Phuoc An Depot warehouse project (Warehouses F1 and F2, docks, site, ancillary
 buildings and pallet racking) for client presentations. It runs in any modern browser on desktop and iPad.
 
 - **Tech:** Vite + Three.js only (no UI framework). OrbitControls, soft PCF shadows, physically based materials,
@@ -173,7 +173,7 @@ F2 = X1 to X15 (165 250) and F1 = X15 to X30 (177 250).
 | `trucks`      | Number of animated trucks, their target docks, speeds, dwell time, colours                        |
 | `landscape`   | Tree spacing and the green islands inside the plot                                               |
 | `depot`       | West container depot: yards (blocks, tiers, 20/40 ft mix, colours), access control gates, office, number of working reach stackers and yard trucks |
-| `westApron`   | Container side: container block rows, the 5 reach stackers, trucks parked parallel to the facade  |
+| `westApron`   | Container side: container block rows (`stackMaxHigh` per row), the reach stackers, trucks parked parallel to the facade |
 | `context.evCharging` | Tractor parking and EV charging bays (50 bays, 25 dual chargers) and the charging substation |
 | `cameras`     | The seven presets (`pos` and `target`, metres)                                                   |
 | `navBounds`   | Area (metres) the camera target is allowed to move in                                            |
@@ -225,7 +225,7 @@ warehouse-twin/
                       and reach stackers (pick and place loop)
     operations.js     container truck waiting area and container stuffing area (trucks, conveyors, workers)
     perf.js           performance profiles (Auto / High / Balanced / Light) and adaptive quality
-    logo.js           Phuoc An brand mark (traced from the supplied artwork) for roof, panels, UI, favicon
+    logo.js           Phuoc An Depot "PAD" mark (traced from the supplied artwork) for roof, panels, UI, favicon
     materials.js      texture loading (src/textures) with canvas fallbacks, shared materials
     textures/         photographic texture tiles (Higgsfield), see Textures above
     util.js           geometry helpers (metre based UVs, merging, instancing)
@@ -262,14 +262,15 @@ construction document.
   wall at the south end, blue theme.
 - **Ancillary buildings** are placed on the east strip and at the gates as on the master plan; the packaging
   store and driver rest room sit against the east facade on either side of the fire wall.
-- **Logo.** The Phuoc An mark is traced from the supplied logo artwork. It is painted across both roof slopes,
-  centred on the fire wall, as on master plan REV02, and used on the facade panels, gates, UI and favicon.
+- **Logo.** The Phuoc An Depot "PAD" mark is traced from the supplied logo artwork (the letters only). It is
+  painted across both roof slopes, centred on the fire wall, as on master plan REV02, and used in the UI, the
+  loader and the favicon. The facade panels and the gates carry the mark with "PHUOC AN" over "DEPOT" beside it.
 - **Master plan REV02** additions: the tractor parking / trailer drop / EV charging row (50 bays, 25 dual
   chargers, substation next to road N1) along the east edge of the park, which is narrowed accordingly.
 - **West (container) side.** Container trucks park parallel to the facade on the west road instead of
-  reversing in, and 5 reach stackers stand perpendicular to the wall to pick from the container blocks
-  (2 x 20 ft along the wall, 4 rows deep, one high under the canopy); 2 reach stackers work on this side. The east side is
-  unchanged.
+  reversing in, and reach stackers stand perpendicular to the wall to pick from the container blocks
+  (2 x 20 ft along the wall, 4 rows deep, at most 2 high and one high under the canopy); 2 reach stackers work on
+  this side, one of them setting a box on the second tier. The east side is unchanged.
 - **Container depot (west yard).** The five areas between the yard roads are container yards, not truck
   parking: blocks 7 containers wide, stacked up to 5 high with a 20 / 40 ft mix and the colours of the reference
   photos, reach stacker aisles between the blocks. 16 reach stackers pick and place containers; 14 container

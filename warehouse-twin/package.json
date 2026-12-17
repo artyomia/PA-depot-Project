@@ -2,7 +2,7 @@
   "name": "phuoc-an-warehouse-twin",
   "private": true,
   "version": "1.0.0",
-  "description": "Interactive 3D light digital twin of the Phuoc An Port F1 / F2 warehouse project",
+  "description": "Interactive 3D light digital twin of the Phuoc An Depot F1 / F2 warehouse project",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng } from './util.js';
-import { drawLogoMark, LOGO_ASPECT } from './logo.js';
+import { drawLogoMark, LOGO_ASPECT, LOGO_BLUE, LOGO_ORANGE } from './logo.js';
 import asphaltUrl from './textures/asphalt.jpg';
 import paversUrl from './textures/pavers.jpg';
 import concreteUrl from './textures/concrete.jpg';
@@ -366,7 +366,10 @@ function glowCanvas() {
   return c;
 }
 
-/** Placeholder brand panel: slanted mark + "PHUOC AN" + "PORT". Transparent background. */
+/**
+ * Brand panel: PAD mark, then "PHUOC AN" over "DEPOT" (the words of the supplied logo, set beside
+ * the mark so the lockup fits the long facade panels). Transparent background unless given one.
+ */
 export function logoCanvas(line1, line2, { background = null, dark = false } = {}) {
   const W = 2048, H = 552;
   const c = canvas(W, H);
@@ -375,21 +378,28 @@ export function logoCanvas(line1, line2, { background = null, dark = false } = {
     x.fillStyle = background;
     x.fillRect(0, 0, W, H);
   }
-  // brand mark (traced from the supplied logo)
-  drawLogoMark(x, 30, H * 0.5 - 250 * 0.5 - 25, 465);
-  x.fillStyle = dark ? '#ffffff' : '#2b3990';
-  x.font = 'italic 900 250px "Arial Black", "Helvetica Neue", Arial, sans-serif';
-  x.textBaseline = 'alphabetic';
-  x.fillText(line1, 520, H * 0.64);
-  const w1 = x.measureText(line1).width;
-  x.fillStyle = '#f0622a';
-  x.font = '700 110px "Helvetica Neue", Arial, sans-serif';
-  const letters = line2.split('');
-  let px = 520 + w1 - letters.length * 118;
-  for (const ch of letters) {
-    x.fillText(ch, px, H * 0.93);
-    px += 118;
-  }
+  const pad = 36, h = 236; // mark height; the two lines of words take the same height
+  const mw = h / LOGO_ASPECT;
+  const gap = 0.3 * h;
+  const tw = W - 2 * pad - mw - gap; // width of "PHUOC AN"
+  const top = (H - h) / 2;
+  drawLogoMark(x, pad, top, mw);
+  // proportions taken from the logo: cap heights 46 % and 38.5 % of the block, "DEPOT" 38 % as wide
+  const word = (text, weight, capH, x0, base, width, color) => {
+    x.font = `${weight} ${Math.round(capH / 0.72)}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+    const w = x.measureText(text).width || 1;
+    x.save();
+    x.translate(x0, base);
+    x.scale(width / w, 1);
+    x.fillStyle = color;
+    x.textBaseline = 'alphabetic';
+    x.fillText(text, 0, 0);
+    x.restore();
+  };
+  const tx = pad + mw + gap;
+  word(line1, 900, 0.4615 * h, tx, top + 0.4615 * h, tw, dark ? '#ffffff' : LOGO_BLUE);
+  const w2 = 0.379 * tw;
+  word(line2, 700, 0.385 * h, tx + (tw - w2) / 2, top + h, w2, LOGO_ORANGE);
   return c;
 }
 

@@ -25,8 +25,8 @@ export function createUI(root, handlers, figures) {
   el.innerHTML = `
     <div class="col left">
     <header class="panel brand">
-      <div class="brand-mark" aria-hidden="true">${logoSVG()}</div>
       <div class="brand-text">
+        <div class="brand-mark" aria-hidden="true">${logoSVG()}</div>
         <div class="brand-title">${P.title}</div>
         <div class="brand-sub">${P.subtitle}</div>
         <div class="brand-loc">${P.location}</div>
