@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy. Workers Builds runs, from the repository root:
+//   npm run build        -> builds warehouse-twin/dist
+//   npx wrangler deploy  -> publishes that folder as static assets (no server code)
+// "name" must match the Worker name in the Cloudflare dashboard.
+{
+  "name": "pa-depot-project",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./warehouse-twin/dist"
+  }
+}

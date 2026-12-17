@@ -13,3 +13,7 @@ npm run dev
 ```
 
 A ready-to-open single-file version is in `warehouse-twin/release/phuoc-an-warehouse-twin.html`.
+
+Cloudflare deploy: the root `package.json`, `wrangler.jsonc` and `.node-version` let Cloudflare Workers or Pages
+build from the repository root with the default settings (`npm run build`, then `npx wrangler deploy`).
+Details in `warehouse-twin/README.md`, section "Cloudflare".

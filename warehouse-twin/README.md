@@ -41,24 +41,25 @@ Upload the content of `dist/` to any static host (Netlify, Vercel, GitHub Pages,
 IIS, nginx). No server code or special headers are needed. The single-file version also works from `file://`
 in Chrome, Edge, Safari and Firefox.
 
-### Cloudflare Pages (deploys on every push)
+### Cloudflare (deploys on every push)
 
-In the Cloudflare dashboard: **Workers & Pages > Create > Pages > Connect to Git**, pick this repository, then:
+The repository root holds what Cloudflare needs: `package.json` (its `build` script installs and builds
+`warehouse-twin/`), `wrangler.jsonc` (publishes `warehouse-twin/dist` as static assets) and `.node-version`
+(Node 22; Vite 8 needs Node 20.19 or later). In the Cloudflare dashboard: **Workers & Pages > Create**, connect
+this GitHub repository and keep the defaults:
 
-| Setting                | Value                                   |
-| ---------------------- | --------------------------------------- |
-| Production branch      | the branch to publish                   |
-| Framework preset       | None                                    |
-| Build command          | `npm run build`                         |
-| Build output directory | `dist`                                  |
-| Root directory         | `warehouse-twin`                        |
-| Environment variable   | `NODE_VERSION` = `22` (Vite 8 needs Node 20.19 or later) |
+| Setting           | Workers (dashboard default) | Pages                     |
+| ----------------- | --------------------------- | ------------------------- |
+| Root directory    | `/`                         | `/`                       |
+| Build command     | `npm run build`             | `npm run build`           |
+| Deploy command    | `npx wrangler deploy`       | (none)                    |
+| Output directory  | (set in `wrangler.jsonc`)   | `warehouse-twin/dist`     |
 
-Cloudflare installs the packages from `package-lock.json`, builds, and publishes to `<project>.pages.dev`.
-Every push to the production branch redeploys; other branches get their own preview URL.
-`public/_headers` lets browsers cache the hashed files in `assets/` for a year. A company sub domain
-(for example `twin.example.vn`) can be added under **Custom domains** with a CNAME record at the DNS
-provider. To limit who can open it, put the site behind **Cloudflare Access** (one time code by email).
+For Workers, `name` in `wrangler.jsonc` must match the Worker name in the dashboard (`pa-depot-project`).
+Every push to the production branch redeploys. `public/_headers` lets browsers cache the hashed files in
+`assets/` for a year. A company sub domain (for example `twin.example.vn`) can be added under **Domains**
+(Workers) or **Custom domains** (Pages). To limit who can open it, put the site behind **Cloudflare Access**
+(one time code by email).
 
 ### On iPad
 

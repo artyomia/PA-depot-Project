@@ -1,0 +1,8 @@
+{
+  "name": "pa-depot-project",
+  "private": true,
+  "description": "Deploy wrapper for Cloudflare: builds the app in warehouse-twin/ (see its README).",
+  "scripts": {
+    "build": "cd warehouse-twin && npm ci --no-audit --no-fund && npm run build"
+  }
+}
